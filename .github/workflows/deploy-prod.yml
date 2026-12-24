@@ -19,8 +19,11 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.PORT }}
           script: |
+            set -e
             cd ~/bot-discord-duck
-            git pull
-            docker system prune -f
+            git fetch origin
+            git reset --hard origin/master
+            docker compose -f compose.prod.yaml build
             docker compose down
-            docker compose -f compose.prod.yaml up --build -d
+            docker compose -f compose.prod.yaml up -d
+            docker system prune -f
