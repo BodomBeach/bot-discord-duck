@@ -10,3 +10,7 @@ services:
       - NODE_ENV=production
     volumes:
       - ./db:/app/db
+    logging:
+      driver: journald
+      options:
+        tag: bot-discord-duck
