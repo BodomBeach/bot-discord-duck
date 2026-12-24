@@ -38,11 +38,11 @@ Manual testing, no framework currently.
 - **Channel naming**: `jour-mois-label` format for outings
 - **Roles**: Yearly "Licencié YYYY" with inherited permissions
 - **License verification**: FFVL API validates club memberships
-- **Jobs**: Stats (10min), channel archival (hourly), cleanup at 495 channels (hourly), role creation (yearly)
+- **Jobs**: Stats (10min), channel archival (hourly), cleanup at 495 channels (hourly), licence role mirror N→N+1 from 1 Sept (daily + startup)
 
 ## Important Constraints
 - Discord 500 channel limit (cleanup at 495)
-- FFVL API returns: 0=invalid, 1=valid, 2=early renewal
+- FFVL API returns: -1=bad request (malformed number or missing `stru`), 0=invalid, 1=valid for year N or N+1 (ambiguous), 2=valid for N and N+1 (early renewal, confirmed Dec 2026). Overlapping years during renewal mean 1 does not prove a current-year licence
 - Date format required for auto-archival
 - Required intents: Guilds, GuildMembers, MessageContent, GuildMessages
 
@@ -50,22 +50,6 @@ Manual testing, no framework currently.
 - FFVL API: `https://data.ffvl.fr/php/verif_lic_adh.php`
 - Env vars: `GUILD_ID`, `BOT_TOKEN`, `STRUCTURE_ID`, `ROLE_LICENCIE_PREFIX`, `CHANNEL_GUIDE_DISCORD`
 
-
-<!-- OPENSPEC:START -->
-# OpenSpec Instructions
-
-These instructions are for AI assistants working in this project.
-
-Always open `@/openspec/AGENTS.md` when the request:
-- Mentions planning or proposals (words like proposal, spec, change, plan)
-- Introduces new capabilities, breaking changes, architecture shifts, or big performance/security work
-- Sounds ambiguous and you need the authoritative spec before coding
-
-Use `@/openspec/AGENTS.md` to learn:
-- How to create and apply change proposals
-- Spec format and conventions
-- Project structure and guidelines
-
-Keep this managed block so 'openspec update' can refresh the instructions.
-
-<!-- OPENSPEC:END -->
+## Planning Workflow
+- Use the superpowers skills (brainstorming, then writing-plans) for new features and changes
+- Design docs go in `docs/superpowers/specs/`, handoffs for deferred work in `docs/handoffs/`

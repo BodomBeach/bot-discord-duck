@@ -8,7 +8,7 @@ Projet bénévole porté par les membres du club.
 
 ### Commandes disponibles
 
-- `/licence` - permet au membre d'activer sa licence FFVL sur discord, lui donnant accès à tous les salons pour l'année en cours (gain du rôle "Licencié")
+- `/licence` - permet au membre d'activer sa licence FFVL sur discord, lui donnant accès à tous les salons pour l'année en cours (gain du rôle "Licencié"). À partir du 1er septembre, donne aussi le rôle de l'année suivante si la licence est déjà renouvelée (relancer la commande après un renouvellement)
 - `/archive` - déplace le salon dans le bon dossier 📁ARCHIVES. Créé un nouveau dossier 📁ARCHIVES si besoin (un dossier peut contenir 50 salons maximum). Fonctionne uniquement pour les catégories `Sorties`, `Événements` et `Compétitions`
 
 ### Jobs automatiques
@@ -20,7 +20,7 @@ Les jobs utilisent une crontab via `node-cron` pour le scheduling.
 | `*/10 * * * *` | Met à jour les stats du serveur dans le salon `ADMIN > STATS` |
 | `0 * * * *` | Archive les salons périmés des catégories [Sorties] (avec une tolérance de 1 jour, exemple : `10-02-chamrousse` sera archivé automatiquement le 12 février à 1h du matin). Fonctionne uniquement pour les salons ayant un nom valide (`jour-mois-label`) |
 | `0 * * * *` | Si le nombre de salons total est supérieur à 495, supprime automatiquement l'archive la plus vieille pour ne jamais atteindre la limite native de 500 salons imposée par Discord |
-| `0 0 * * *` | Gestion des rôles - créé un nouveau rôle "Licencié" au début d'année avec les mêmes permissions |
+| `0 0 * * *` | Gestion des rôles : à partir du 1er septembre, crée et maintient le rôle "Licencié N+1" (copie exacte de N, placé au-dessus). Recrée N depuis N-1 s'il manque. Exécuté aussi au démarrage |
 | `0 11 1 * *` | Envoie un message de rappel dans le salon analyse-météo pour encourager les membres à poser des questions sur les conditions météo |
 
 ## Todo

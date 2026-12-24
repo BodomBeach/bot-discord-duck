@@ -27,6 +27,9 @@ export async function invoke(client: Client) {
   // Monthly: 1st of month at 11:00 AM Paris time
   cron.schedule('0 11 1 * *', () => monthlyWeatherMessage(client), { timezone: TIMEZONE });
 
+  // Licence roles also on startup, so a bot that was down at midnight catches up (not awaited: it can take a while)
+  manageRoles(client);
+
   // Healthcheck ping
   if (process.env.HEALTHCHECK_URL) {
     const ping = () => axios.get(process.env.HEALTHCHECK_URL!).catch(() => {});
