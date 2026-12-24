@@ -21,6 +21,7 @@ Les jobs utilisent une crontab via `node-cron` pour le scheduling.
 | `0 * * * *` | Archive les salons périmés des catégories [Sorties] (avec une tolérance de 1 jour, exemple : `10-02-chamrousse` sera archivé automatiquement le 12 février à 1h du matin). Fonctionne uniquement pour les salons ayant un nom valide (`jour-mois-label`) |
 | `0 * * * *` | Si le nombre de salons total est supérieur à 495, supprime automatiquement l'archive la plus vieille pour ne jamais atteindre la limite native de 500 salons imposée par Discord |
 | `0 0 * * *` | Gestion des rôles : à partir du 1er septembre, crée et maintient le rôle "Licencié N+1" (copie exacte de N, placé au-dessus). Recrée N depuis N-1 s'il manque. Exécuté aussi au démarrage |
+| `5-59/10 * * * *` | De janvier à août, vérifie auprès de la FFVL si un membre licencié l'an dernier a renouvelé (un seul membre à la fois, chacun une fois par semaine jusqu'en mars puis une fois par mois) et lui donne le rôle de l'année. Un résumé est écrit dans les logs chaque soir à 23h59 |
 | `0 11 1 * *` | Envoie un message de rappel dans le salon analyse-météo pour encourager les membres à poser des questions sur les conditions météo |
 
 ## Todo

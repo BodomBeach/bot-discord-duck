@@ -1,5 +1,5 @@
 import fs from 'fs';
-import sqlite3 from 'sqlite3';
+import { ensureSchema, openDb } from './licenceDb.js';
 
 // Ensure the directory exists
 if (!fs.existsSync('db')) {
@@ -7,29 +7,19 @@ if (!fs.existsSync('db')) {
   console.log(`Directory "db" created.`);
 }
 
-// Create db if it does not exist
-const db = new sqlite3.Database('db/db.sqlite', (err) => {
-  if (err) {
-    console.error("Error opening database:", err.message);
-    return;
+const initDb = async () => {
+  const db = await openDb();
+  try {
+    await ensureSchema(db);
+  } finally {
+    db.close();
   }
+};
 
-  db.serialize(() => {
-    db.run(`
-        CREATE TABLE IF NOT EXISTS licenses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT NOT NULL,
-            license_number TEXT NOT NULL,
-            year INTEGER NOT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(license_number, year)
-        )
-    `, (err) => {
-      if (err) {
-        console.error("Error creating table:", err.message);
-      }
-    });
-  });
-});
+/**
+ * Resolves once the table exists with all its columns.
+ */
+export const dbReady: Promise<void> = initDb();
 
-db.close();
+// Logged here, so that a failure before anyone awaits dbReady does not crash the bot
+dbReady.catch(err => console.error('Error preparing database:', err.message));

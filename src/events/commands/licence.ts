@@ -1,6 +1,7 @@
+import type sqlite3 from 'sqlite3';
 import { SlashCommandBuilder, ChatInputCommandInteraction, GuildMember } from 'discord.js';
-import axios from 'axios';
-import sqlite3 from 'sqlite3';
+import { checkLicence, type FfvlAnswer } from '../../utils/ffvl.js';
+import { findActivated, findTakenByOther, insertLicence, openDb } from '../../utils/licenceDb.js';
 import { getParisDate } from '../../utils/parisDate.js';
 import { licenceRoleName, normalizeLicence, yearsToGrant } from '../../utils/licenceRoles.js';
 
@@ -20,9 +21,9 @@ export const invoke = async (interaction: ChatInputCommandInteraction) => {
   await interaction.deferReply({ ephemeral: true });
 
   const username = interaction.user.username;
+  const who = { userId: interaction.user.id, username };
   const licenseNumber = normalizeLicence(interaction.options.getString('numero_licence'));
   const { year } = getParisDate();
-  const structureId = process.env.STRUCTURE_ID;
   const currentRole = interaction.guild?.roles.cache.find(role => role.name === licenceRoleName(year));
   const nextRole = interaction.guild?.roles.cache.find(role => role.name === licenceRoleName(year + 1));
 
@@ -41,28 +42,26 @@ export const invoke = async (interaction: ChatInputCommandInteraction) => {
     return;
   }
 
-  const db = new sqlite3.Database('db/db.sqlite');
+  let db: sqlite3.Database | undefined;
   try {
+    db = await openDb();
     // Licence number already used by someone else, this year or next
-    const licenseTaken = await asyncGet(db,
-      'SELECT * FROM licenses WHERE UPPER(license_number) = ? AND year IN (?, ?) AND username != ?',
-      [licenseNumber, year, year + 1, username]);
+    const licenseTaken = await findTakenByOther(db, licenseNumber, [year, year + 1], who);
     if (licenseTaken) {
       await interaction.editReply(`La licence **${licenseNumber}** est déjà associée à un autre utilisateur pour l'année ${licenseTaken.year}. En cas de problème, tu peux contacter un admin.`);
       return;
     }
 
     // Discord account already linked to another licence this year (the same licence may continue, to add next year)
-    const alreadyActivated = await asyncGet(db, 'SELECT * FROM licenses WHERE username = ? AND year = ?', [username, year]);
+    const alreadyActivated = await findActivated(db, year, who);
     if (alreadyActivated && normalizeLicence(alreadyActivated.license_number) !== licenseNumber) {
       await interaction.editReply(`Ton compte Discord est déjà associé à la licence **${alreadyActivated.license_number}**. En cas de problème, tu peux contacter un admin (ceux qui ont un pseudo couleur rouge).`);
       return;
     }
 
-    let ffvlAnswer: number;
+    let ffvlAnswer: FfvlAnswer;
     try {
-      const response = await axios.get(`https://data.ffvl.fr/php/verif_lic_adh.php?num=${encodeURIComponent(licenseNumber)}&stru=${structureId}`, { timeout: 10_000 });
-      ffvlAnswer = Number(response.data);
+      ffvlAnswer = await checkLicence(licenseNumber);
     } catch (err) {
       console.error(`FFVL check failed for ${username}:`, err.message);
       await interaction.editReply('La vérification auprès de la FFVL est indisponible pour le moment, réessaie plus tard.');
@@ -70,12 +69,6 @@ export const invoke = async (interaction: ChatInputCommandInteraction) => {
     }
     console.log(`FFVL answer for ${licenseNumber}: ${ffvlAnswer}`);
 
-    // FFVL API responses (observed, no official doc) :
-    // Response = -1 : bad request (malformed licence number, e.g. missing final letter, or missing structure id)
-    // Response = 0 : user does not have a valid license
-    // Response = 1 : user does have a valid licence for year N OR N+1 (API does not say which one)
-    // Response = 2 : user has a valid licence for year N AND N+1 (early renewal, confirmed Dec 2026: 1 -> 2 after renewing for 2027)
-    // Overlap : during the renewal period, the licence years overlap, so 1 can mean "next year only" and still grant the current year role
     const years = yearsToGrant(ffvlAnswer, year, !!nextRole);
     if (years.length === 0) {
       console.log(`License not found ${username}`);
@@ -90,7 +83,7 @@ export const invoke = async (interaction: ChatInputCommandInteraction) => {
         await member.roles.add(role);
         addedRoles.push(role.name);
       }
-      await asyncRun(db, 'INSERT OR IGNORE INTO licenses(username, license_number, year) VALUES(?, ?, ?)', [username, licenseNumber, grantedYear]);
+      await insertLicence(db, who, licenseNumber, grantedYear);
     }
 
     if (addedRoles.length > 0) {
@@ -105,7 +98,7 @@ export const invoke = async (interaction: ChatInputCommandInteraction) => {
     console.error(`/licence failed for ${username}:`, err);
     await interaction.editReply('Une erreur est survenue, réessaie plus tard ou contacte un admin.').catch(() => {});
   } finally {
-    db.close();
+    db?.close();
   }
 };
 
@@ -127,36 +120,4 @@ Soit ce numéro de licence n'existe pas à la FFVL
 Soit le numéro existe mais la cotisation au Duck n'a pas été enregistrée pour l'année ${year}
 En cas de problème, tu peux contacter un admin.
   `;
-};
-
-interface LicenseRow {
-  id: number;
-  username: string;
-  license_number: string;
-  year: number;
-  created_at: string;
-}
-
-const asyncGet = (db: sqlite3.Database, sql: string, params: any[]): Promise<LicenseRow | undefined> => {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(row as LicenseRow | undefined);
-      }
-    });
-  });
-};
-
-const asyncRun = (db: sqlite3.Database, sql: string, params: any[]): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, (err) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve();
-      }
-    });
-  });
 };

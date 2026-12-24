@@ -38,7 +38,7 @@ Manual testing, no framework currently.
 - **Channel naming**: `jour-mois-label` format for outings
 - **Roles**: Yearly "Licencié YYYY" with inherited permissions
 - **License verification**: FFVL API validates club memberships
-- **Jobs**: Stats (10min), channel archival (hourly), cleanup at 495 channels (hourly), licence role mirror N→N+1 from 1 Sept (daily + startup)
+- **Jobs**: Stats (10min), channel archival (hourly), cleanup at 495 channels (hourly), licence role mirror N→N+1 from 1 Sept (daily + startup), licence renewal check Jan–Aug (one FFVL call per 10min)
 
 ## Important Constraints
 - Discord 500 channel limit (cleanup at 495)

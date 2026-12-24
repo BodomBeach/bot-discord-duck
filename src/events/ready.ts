@@ -9,6 +9,7 @@ import registerCommands from '../utils/registerCommands.js';
 import '../utils/initDb.js';
 import type { Command } from '../types/index.js';
 import { manageRoles } from '../jobs/manageRoles.js';
+import { startLicenceRenewal } from '../jobs/licenceRenewal.js';
 
 export const once = true;
 export const name = 'ready';
@@ -29,6 +30,9 @@ export async function invoke(client: Client) {
 
   // Licence roles also on startup, so a bot that was down at midnight catches up (not awaited: it can take a while)
   manageRoles(client);
+
+  // Licence renewals: every 10 minutes from January to August (not awaited: it first loads all members)
+  startLicenceRenewal(client).catch(err => console.error('[licenceRenewal] not started:', err));
 
   // Healthcheck ping
   if (process.env.HEALTHCHECK_URL) {
